@@ -1,6 +1,6 @@
 # 离线安装 Compose —— 用于飞牛默认加速源 401 Unauthorized 的情况
 # 无需构建、无需拉取任何镜像。先导入离线镜像包：
-#   docker load -i torrent-traffic-monitor-image-amd64-v48.tar
+#   docker load -i torrent-traffic-monitor-image-amd64-v51.tar
 # 然后：
 #   docker compose -f docker-compose.offline.yml up -d
 # 仅适用于 linux/amd64（x86_64 飞牛 NAS）。ARM 设备请改用源码构建。
