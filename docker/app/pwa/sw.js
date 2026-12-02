@@ -2,7 +2,7 @@
  * 流量数据必须实时，离线时前端显示提示条而不是拿旧数据糊弄人。
  * 修改前端文件后请把 CACHE 版本号 +1，客户端下次打开会自动换新缓存。
  */
-const CACHE = 'ttm-shell-v51';
+const CACHE = 'ttm-shell-v52';
 const SHELL = [
   '/',
   '/static/style.css',

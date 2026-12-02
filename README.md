@@ -6,8 +6,8 @@
 
 | 部署形态 | 当前版本 | 适用场景 | 说明入口 |
 |---|---|---|---|
-| 独立 Docker 版 | **v51** | 飞牛 NAS / x86 主机独立运行，自带 Web UI、账户体系、PWA | [docker/README.md](docker/README.md) |
-| MoviePilot V3 插件版 | **v1.0.34** | 已安装 MoviePilot V3，作为本地插件安装，复用宿主下载器配置与认证，支持定期通知 | [moviepilot/README.md](moviepilot/README.md) |
+| 独立 Docker 版 | **v52** | 飞牛 NAS / x86 主机独立运行，自带 Web UI、账户体系、PWA | [docker/README.md](docker/README.md) |
+| MoviePilot V3 插件版 | **v1.0.35** | 已安装 MoviePilot V3，作为本地插件安装，复用宿主下载器配置与认证，支持定期通知 | [moviepilot/README.md](moviepilot/README.md) |
 
 ## 功能概览
 
@@ -30,16 +30,16 @@
 ```
 torrent-traffic-monitor/
 ├── README.md                 本文件
-├── CHANGELOG.md              Docker v51 与插件 v1.0.34 的完整版本历史
+├── CHANGELOG.md              Docker v52 与插件 v1.0.35 的完整版本历史
 ├── LICENSE
-├── docker/                   独立 Docker 版（v51）
+├── docker/                   独立 Docker 版（v52）
 │   ├── README.md
 │   ├── Dockerfile
 │   ├── docker-compose.yml          在线构建
 │   ├── docker-compose.offline.yml  离线镜像
 │   ├── app/                        后端 + 前端 + PWA 源码
 │   └── tools/                      演示 / 灌数据脚本
-├── moviepilot/               MoviePilot V3 插件版（v1.0.34）
+├── moviepilot/               MoviePilot V3 插件版（v1.0.35）
 │   ├── README.md
 │   ├── torrenttrafficmonitor/      插件源码（core + static + __init__.py）
 │   └── releases/                   可直接本地安装的插件 zip

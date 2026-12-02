@@ -1,4 +1,4 @@
-"""下载器流量统计 —— MoviePilot V3 本地安装插件（v1.0.34）。
+"""下载器流量统计 —— MoviePilot V3 本地安装插件（v1.0.35）。
 
 由独立部署的 Docker 版 Torrent Traffic Monitor v50 迁移而来：
 - 去掉账户 / 会话 / 登录 / 密码加密 / 限流 / SSRF / CSP / 审计 / SSE / PWA。
@@ -21,6 +21,12 @@
   本月四个范围）；通知正文改为「下载器 / 上传 / 下载」三列纯文本表格。
 - v1.0.6 通知表格改用 ASCII 边框（+ - |）画线，不再依赖制表符；上传 / 下载
   数值前的 emoji 换成主体色完全不同的 🔴 / 🟢，便于一眼区分。
+- v1.0.35 修复流量统计柱状图弹框标题的时间段与柱高不一致的问题：v1.0.34 已把
+  柱高按组内桶数归一化到统一跨度 n/M，但弹框标题仍取柱组实际覆盖的原始桶
+  [lo..hi]，n 不能被 M 整除时各组桶数差 1，标题时长在「1 桶 / 2 桶」间跳，
+  与柱高语义矛盾。现把原始桶总跨度等分成 M 段，每根柱标题严格代表 total/M
+  秒、首尾对齐数据窗口，与归一化柱高一一对应；n 能被 M 整除时行为不变。
+  基于 v1.0.34 迭代。
 - v1.0.34 修复流量统计柱状图「同一张图上相邻柱时间段不一致」的问题：前端
   downsample 在 n 不能被 M 整除时各组桶数差 1，sum 累加让合并 2 桶的柱比
   合并 1 桶的柱高一倍，出现「一根柱 1 小时、邻柱 2 小时」的流量翻倍错觉。
@@ -93,7 +99,7 @@ class TorrentTrafficMonitor(_PluginBase):
     plugin_name = "下载器流量统计"
     plugin_desc = "统计 MoviePilot 已接入下载器的上传/下载流量，支持定期通知"
     plugin_icon = "mdi-chart-line-variant"
-    plugin_version = "1.0.34"
+    plugin_version = "1.0.35"
     plugin_author = "YST插件定制"
     author_url = ""
     plugin_config_prefix = "torrenttrafficmonitor_"

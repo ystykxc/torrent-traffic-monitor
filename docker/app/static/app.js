@@ -1181,13 +1181,24 @@ function downsample(data, maxPoints, mode) {
     return out;
   };
   const labels = [], times = [], spans = [];
+  /* 时间段一致性（v52 / v1.0.35 修复）：v51 已把柱高按组内桶数归一化到
+     统一跨度 n/M，但弹框标题此前仍取该柱组「实际覆盖的原始桶」[lo..hi]：
+     n 不能被 M 整除时各组桶数差 1（如 n=12/M=7 → [1,2,2,1,2,2,2]），标题
+     时长就在「1 桶 / 2 桶」之间跳，与已归一化的柱高语义自相矛盾 —— 这就是
+     用户反馈的「柱高看着正常了，但弹框标题没改到」。这里改为把原始桶覆盖
+     的总跨度等分成 M 段，每根柱标题严格代表 total/M 秒、首尾对齐数据窗口，
+     与归一化柱高一一对应；n 能被 M 整除时每段恰等于原 [lo..hi]，行为不变。 */
+  const hasSpan = !!(data.spans && data.spans.length >= n);
+  const s0 = hasSpan ? Number(data.spans[0][0]) : Number(data.times[0]);
+  const sN = hasSpan ? Number(data.spans[n - 1][1])
+    : Number(data.times[n - 1]) + (n > 1 ? Number(data.times[1]) - Number(data.times[0]) : 1);
+  const sTotal = sN - s0;
   for (let j = 0; j < M; j++) {
-    const lo = b0[j], hi = b1[j] - 1;
+    const lo = b0[j];
     labels.push(data.labels[lo]); times.push(data.times[lo]);
-    // 相邻桶被合并成一个时，标题时间段也要跟着合并成「首桶起点 ~ 末桶终点」
-    spans.push(data.spans && data.spans[lo] && data.spans[hi]
-      ? [data.spans[lo][0], data.spans[hi][1]]
-      : [data.times[lo], data.times[hi] + 1]);
+    const a = s0 + j * sTotal / M;
+    const b = (j === M - 1) ? sN : s0 + (j + 1) * sTotal / M;
+    spans.push([Math.round(a), Math.round(b)]);
   }
   /* b：后端已把 rate 折线最后一点对齐 window.end。降采样后最后一
  组取的是 b0[M-1]（< n-1），若沿用该组「起点时刻」，右端又退回「少一桶」
