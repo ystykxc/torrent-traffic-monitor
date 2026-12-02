@@ -230,10 +230,12 @@ def _sample_buckets(range_key, now, live_span, poll_interval, traffic_interval,
     lfmt = "%H:%M:%S" if step < 60 else "%H:%M"
     for i in range(n):
         ts = start + i * step
+        # 时间段一致性（v51 / v1.0.34 修复）：所有桶严格等宽 step，
+        # 不再把尾部 extra 并入最后一桶的 seconds。extra 只扩大 SQL 查询
+        # 右边界（end），让不足一桶的尾部采样经 b=min(b, n-1) 并入末桶，
+        # 数据不丢；但每个桶对外呈现的时间跨度始终相同（见 spans）。
         buckets.append({
-            "ts": ts, "seconds": step + (extra if i == n - 1 else 0), "key": i,
-            # 统一分桶宽度单独存一份。最后一个桶的 seconds 会并入尾部
-            # extra，不能直接拿它当 SQL 的 CAST 分母（n=1 时尤其会错）。
+            "ts": ts, "seconds": step, "key": i,
             "step": step,
             "label": timeutil.local_dt(ts).strftime(lfmt),
             "lfmt": lfmt,

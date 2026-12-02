@@ -1,4 +1,4 @@
-# MoviePilot V3 插件版 · v1.0.32
+# MoviePilot V3 插件版 · v1.0.34
 
 下载器流量统计的 MoviePilot V3 本地安装插件。由独立 Docker 版 v50 整体迁移而来：认证与边界安全交由 MoviePilot 宿主负责，下载器直接读取宿主已接入的配置，所有设置统一落在 MoviePilot 原生配置面板，并支持定期流量通知。
 
@@ -8,7 +8,7 @@
 
 ## 安装
 
-1. 下载 [releases/torrenttrafficmonitor_v1.0.32.zip](releases/torrenttrafficmonitor_v1.0.32.zip)（无需解压）。
+1. 下载 [releases/torrenttrafficmonitor_v1.0.34.zip](releases/torrenttrafficmonitor_v1.0.34.zip)（无需解压）。
 2. 在 MoviePilot V3 中进入「插件」→「本地安装」，选择该 zip 上传。
 3. 安装后在插件列表启用「下载器流量统计」，进入配置面板完成设置。
 
@@ -16,7 +16,7 @@
 
 ## 与 Docker 版的差异
 
-| 项目 | 独立 Docker 版 v50 | MoviePilot 插件版 v1.0.32 |
+| 项目 | 独立 Docker 版 v51 | MoviePilot 插件版 v1.0.34 |
 |---|---|---|
 | 账户 / 登录 / 会话 | 内置 | 由 MoviePilot 宿主负责 |
 | 下载器配置 | 手工增删改 | 直接读取 MoviePilot 已接入下载器 |

@@ -1,4 +1,4 @@
-"""下载器流量统计 —— MoviePilot V3 本地安装插件（v1.0.32）。
+"""下载器流量统计 —— MoviePilot V3 本地安装插件（v1.0.34）。
 
 由独立部署的 Docker 版 Torrent Traffic Monitor v50 迁移而来：
 - 去掉账户 / 会话 / 登录 / 密码加密 / 限流 / SSRF / CSP / 审计 / SSE / PWA。
@@ -21,6 +21,17 @@
   本月四个范围）；通知正文改为「下载器 / 上传 / 下载」三列纯文本表格。
 - v1.0.6 通知表格改用 ASCII 边框（+ - |）画线，不再依赖制表符；上传 / 下载
   数值前的 emoji 换成主体色完全不同的 🔴 / 🟢，便于一眼区分。
+- v1.0.34 修复流量统计柱状图「同一张图上相邻柱时间段不一致」的问题：前端
+  downsample 在 n 不能被 M 整除时各组桶数差 1，sum 累加让合并 2 桶的柱比
+  合并 1 桶的柱高一倍，出现「一根柱 1 小时、邻柱 2 小时」的流量翻倍错觉。
+  现按组内桶数把流量归一化到统一时间跨度 n/M，每根柱严格等时长；n 能被 M
+  整除时系数恒为 1、行为不变。后端短窗口末桶也不再并入尾部余秒，所有桶
+  seconds 统一为 step（余秒仍经 SQL 并入末桶，数据不丢）。基于 v1.0.33 迭代。
+- v1.0.33 修复 MoviePilot v3.2+ 重构消息链后偶发收不到定时通知的问题：普通
+  post_message 会进消息队列，若发送时刻落在宿主「免打扰时段」内，消息只记录
+  「已设置发送给管理员」却一直挂在队列不投递。改用宿主严格同步投递
+  post_message_strict 直接调用通知渠道、绕过队列做到到点即发；旧版无此接口时
+  自动回退普通投递。通知内容与排版一律不变。
 - v1.0.32 修复「合计」在微信里仍比表头「下载器」偏左的问题：微信把表头居中、
   数据行左对齐，实测偏左约 2 个 NBSP 宽，故合计行首列在居中基础上再右偏 2 格，
   视觉上与表头对齐；其余格式与功能一律不变。
@@ -82,7 +93,7 @@ class TorrentTrafficMonitor(_PluginBase):
     plugin_name = "下载器流量统计"
     plugin_desc = "统计 MoviePilot 已接入下载器的上传/下载流量，支持定期通知"
     plugin_icon = "mdi-chart-line-variant"
-    plugin_version = "1.0.32"
+    plugin_version = "1.0.34"
     plugin_author = "YST插件定制"
     author_url = ""
     plugin_config_prefix = "torrenttrafficmonitor_"
@@ -529,6 +540,39 @@ class TorrentTrafficMonitor(_PluginBase):
         }]
 
     # ------------------------------------------------------------------ 通知
+    def _post_notify(self, title: str, text: str) -> bool:
+        """立即投递一条通知，绕过 MoviePilot 消息队列的「免打扰时段」。
+
+        MoviePilot v3.2+ 把通知拆成「消息链 + 消息队列」：普通 post_message
+        会先进队列，队列按宿主配置的免打扰时段决定是否当场发送；若发送时刻
+        落在免打扰时段内，消息只记录「已设置发送给管理员」就一直挂在队列里、
+        不会真正投递（表现就是收不到通知）。
+
+        这里优先走宿主的严格同步投递 post_message_strict——它直接调用通知渠道、
+        不进队列，做到到点即发。旧版宿主没有该接口时自动回退普通投递。
+        """
+        try:
+            from app.schemas.message import Message
+            strict = getattr(self.chain, "post_message_strict", None)
+        except Exception as exc:
+            log.warn("import strict notify api failed", error=str(exc)[:160])
+            strict = None
+        if callable(strict):
+            try:
+                strict(
+                    Message(title=title, text=text),
+                    # 每次唯一，避免 outbox 去重把定时通知当成重复消息
+                    event_key="ttm_%d" % (time.time_ns() // 1000),
+                )
+                return True
+            except Exception as exc:
+                # 接口存在但投递失败：不再回退，避免同一条消息被投递两次
+                log.warn("strict notify send failed", error=str(exc)[:200])
+                return False
+        # 旧版宿主：没有 strict 接口，回退传统投递
+        self.post_message(title=title, text=text)
+        return True
+
     def _send_notify(self) -> None:
         cfg = self._notify_cfg()
         if not cfg.get("enabled"):
@@ -539,7 +583,7 @@ class TorrentTrafficMonitor(_PluginBase):
         runtime = self._runtime()
         for title, text in notify.build_messages(ranges, runtime):
             try:
-                self.post_message(title=title, text=text)
+                self._post_notify(title, text)
             except Exception as exc:
                 log.warn("notify send failed", error=str(exc)[:200])
         log.info("notify sent", ranges=",".join(ranges))
@@ -715,7 +759,7 @@ class TorrentTrafficMonitor(_PluginBase):
             # v1.0.1：所有时间范围汇总成一条通知，只发送一次
             sent = 0
             for title, text in notify.build_messages(ranges, self._runtime()):
-                self.post_message(title=title, text=text)
+                self._post_notify(title, text)
                 sent += 1
             return {"ok": True, "sent": sent, "ranges": ranges}
 

@@ -1163,10 +1163,20 @@ function downsample(data, maxPoints, mode) {
         if (v == null) continue;
         sum += Number(v) || 0; cnt++;
       }
-      // avg 模式（速率）保留两位小数，不再用 Math.round 抹掉小数位；
-      // sum 模式（流量字节累加）本来就是整数，保持原样
-      if (!cnt) out.push(mode === 'avg' ? null : 0);
-      else out.push(mode === 'avg' ? Number((sum / cnt).toFixed(2)) : sum);
+      /* 时间段一致性（v51 / v1.0.34 修复）：traffic 是 sum 累加，当
+         原始桶数 n 不能被目标柱数 M 整除时，各组桶数会差 1（例如
+         n=12/M=7 → [1,2,2,1,2,2,2]）。若直接把组内值相加，合并 2 个桶
+         的柱就是合并 1 个桶的柱的 2 倍高，用户会看到「同一张图里一根柱
+         代表 1 小时、邻柱代表 2 小时」的流量翻倍错觉。这里按组内桶数
+         把流量归一化到「平均桶宽」= n/M，使每根柱严格代表相同时间跨度。
+         n 能被 M 整除时 ratio 恒为 1，行为与修复前完全一致。
+         avg 模式（速率）取组内平均，本就不受组大小影响，保持原样。 */
+      if (mode === 'avg') out.push(!cnt ? null : Number((sum / cnt).toFixed(2)));
+      else {
+        const slots = b1[j] - b0[j];          // 该组覆盖的原始桶数（含空桶）
+        const ratio = (n / M) / (slots || 1); // 归一到统一时间跨度
+        out.push(!cnt ? 0 : Math.round(sum * ratio));
+      }
     }
     return out;
   };
